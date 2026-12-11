@@ -53,11 +53,11 @@
   <p class="en" id="msg_en"></p>
 
   <div class="steps" id="steps">
-    <b>Kembali ke game:</b> tekan tombol <b>Kembali</b> di HP atau buka <b>Balokita</b> dari daftar aplikasi terbaru.
-    Kamu akan masuk otomatis dalam beberapa detik.
+    <b>Membuka Balokita...</b> Jika game tidak terbuka otomatis, ketuk tombol di bawah
+    atau buka <b>Balokita</b> dari daftar aplikasi terbaru. Kamu akan masuk otomatis.
   </div>
 
-  <button id="btn" onclick="closeOrBack()">Tutup halaman ini</button>
+  <button id="btn" onclick="backToGame()">Kembali ke Balokita</button>
   <div class="foot"><a href="privacy.html">Kebijakan Privasi</a></div>
 </main>
 
@@ -91,6 +91,30 @@
   document.getElementById('msg_en').textContent = st.en;
   if (!st.steps) document.getElementById('steps').style.display = 'none';
   if (key === 'ok') document.title = 'Balokita - Login berhasil';
+
+  // Deep link ke game (Android). Fallback ke halaman ini dengan r=1 supaya tidak berulang.
+  const PKG = 'com.ignatiusandri.balokita';
+  const params = new URLSearchParams(location.search);
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  function appIntent(){
+    const fb = location.origin + location.pathname + '?s=' + key + '&r=1';
+    return 'intent://login?s=' + key + '#Intent;scheme=balokita;package=' + PKG +
+           ';S.browser_fallback_url=' + encodeURIComponent(fb) + ';end';
+  }
+  function backToGame(){
+    if (isAndroid && (key === 'ok' || key === 'cancel')) { location.href = appIntent(); return; }
+    closeOrBack();
+  }
+  if (!isAndroid || params.get('r')) {
+    // game tidak bisa dibuka otomatis: tampilkan cara manual
+    document.getElementById('steps').innerHTML = '<b>Kembali ke game:</b> tekan tombol <b>Kembali</b> di HP ' +
+      'atau buka <b>Balokita</b> dari daftar aplikasi terbaru. Kamu akan masuk otomatis dalam beberapa detik.';
+  }
+  if (!isAndroid) document.getElementById('btn').textContent = 'Tutup halaman ini';
+  // coba buka game otomatis sekali
+  if (isAndroid && (key === 'ok' || key === 'cancel') && !params.get('r')) {
+    setTimeout(() => { location.href = appIntent(); }, 400);
+  }
 
   function closeOrBack(){
     window.close();
